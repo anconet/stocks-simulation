@@ -1,0 +1,8 @@
+services:
+  server:
+    extends:
+      file: compose.yaml
+      service: server
+    environment:
+      NODE_ENV: production
+    command: ["node", "src/index.ts"]
