@@ -1,0 +1,38 @@
+{
+  "name": "infranodejsgeneric",
+  "version": "1.0.0",
+  "description": "This is a generic NodeJs Docker.",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "nodemon --watch src --ext ts --exec node src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "vitest run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anconet/infraNodeJsGeneric.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/anconet/infraNodeJsGeneric/issues"
+  },
+  "homepage": "https://github.com/anconet/infraNodeJsGeneric#readme",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.4",
+    "nodemon": "3.1.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

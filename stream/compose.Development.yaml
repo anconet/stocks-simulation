@@ -1,0 +1,7 @@
+services:
+  server:
+    extends:
+      file: compose.yaml
+      service: server
+    environment:
+      NODE_ENV: development

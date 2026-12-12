@@ -1,0 +1,3 @@
+[submodule "infraNodeJsGeneric"]
+	path = infraNodeJsGeneric
+	url = https://github.com/anconet/infraNodeJsGeneric.git
