@@ -1,37 +1,9 @@
 services:
-  historicals:
-    build: ./stocks-yahoo/historicals
-    environment:
-      PORT: "3000"
-    ports:
-      - "${HISTORICALS_PORT:-3001}:3000"
-    volumes:
-      - type: bind
-        source: ./stocks-yahoo/historicals/src
-        target: /app/src
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ./stocks-yahoo/historicals/node_modules
-        target: /app/node_modules
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ./stocks-yahoo/historicals/package.json
-        target: /app/package.json
-        read_only: true
-        bind:
-          create_host_path: false
-
   server:
     build: .
-    depends_on:
-      - historicals
     environment:
       PORT: "${PORT:-3000}"
-      HISTORICALS_URL: "http://historicals:3000"
+      HISTORICALS_URL: "${HISTORICALS_URL:-http://historicals:3000}"
     ports:
       - "${PORT:-3000}:${PORT:-3000}"
     volumes:

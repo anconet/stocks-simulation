@@ -13,4 +13,5 @@ This is the specification for the stream server.
 - The app then plays back the candles at the correct speed over the websocket.
 
 # Compose files
-The compose files should be update to start up the stocks-yahoo/historical docker.
+The compose files start the stream service. The historicals service is
+provided separately by the surrounding deployment.

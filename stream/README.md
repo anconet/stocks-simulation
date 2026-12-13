@@ -28,6 +28,10 @@ environment to change the port; environment variables take precedence.
 `GET /` returns a welcome message and `GET /health` returns the server status.
 Nodemon restarts the server when TypeScript files change.
 
+Playback requires a separate historicals service. For local Node.js runs,
+`HISTORICALS_URL` defaults to `http://localhost:3001`; set it to the service's
+base URL if it is running elsewhere.
+
 The entry point [index.ts](src/index.ts) starts the HTTP server created by
 [server.ts](src/server.ts). HTTP routes are defined in [app.ts](src/app.ts),
 and [websocket.ts](src/websocket.ts) handles WebSocket connections and playback.
@@ -40,16 +44,25 @@ For a production-style local run, use `npm run build` followed by
 ## Run with Docker Compose
 
 The development and production Compose files share the settings in
-`compose.yaml`. Run the following installation commands from the `stream`
-directory before using any Compose configuration:
+`compose.yaml`. Install stream dependencies from the `stream` directory before
+using any Compose configuration:
 
 ```sh
 npm ci
-npm ci --prefix stocks-yahoo/historicals
 ```
 
-The default `docker compose up --build` runs both services with their default
-development commands.
+The default `docker compose up --build` runs the stream service with its
+development command. The Compose files do not start historicals; the
+surrounding deployment must provide it.
+
+Compose passes `HISTORICALS_URL` to the stream container, defaulting to
+`http://historicals:3000`. That name works when a higher-level deployment
+places a service named `historicals` on the same Docker network. Otherwise,
+set `HISTORICALS_URL` to a URL reachable from the stream container. A separate
+Compose project does not share the stream project's default network
+automatically; the higher-level deployment must arrange connectivity.
+`localhost` inside the stream container refers to that container, not the host.
+The stream health endpoint does not check historicals availability.
 
 ### Development
 
@@ -57,9 +70,9 @@ development commands.
 docker compose -f compose.Development.yaml up --build
 ```
 
-Both development containers run the source with Nodemon and restart when
-TypeScript files change. Both services need development dependencies installed
-on the host for Nodemon.
+The development container runs the source with Nodemon and restarts when
+TypeScript files change. Development dependencies must be installed on the
+host for Nodemon.
 
 ### Production
 
@@ -67,22 +80,21 @@ on the host for Nodemon.
 docker compose -f compose.Production.yaml up --build
 ```
 
-Both production containers set `NODE_ENV=production` and run the source with
-Node.js directly, without Nodemon. Restart the containers to pick up source
+The production container sets `NODE_ENV=production` and runs the source with
+Node.js directly, without Nodemon. Restart the container to pick up source
 changes.
 
-Both configurations mount each service's `src`, `node_modules`, and
-`package.json` read-only; neither image is standalone. Host dependencies with
+Both configurations mount the stream service's `src`, `node_modules`, and
+`package.json` read-only; its image is not standalone. Host dependencies with
 native components must be compatible with the container's Linux Alpine
 environment and architecture.
 
 Visit <http://localhost:3000/> or <http://localhost:3000/health>. To change
 the host and container port, set `PORT` in `.env` or the shell environment
 before starting Compose. The shell environment takes precedence over `.env`.
-The historicals service is available on host port 3001 by default; set
-`HISTORICALS_PORT` to change it.
-Compose passes `PORT` to the container; other `.env` values are not passed
-automatically. Local `.env` files are not included in the image.
+Compose passes `PORT` and `HISTORICALS_URL` to the container; other `.env`
+values are not passed automatically. Local `.env` files are not included in
+the image.
 
 Stop the server with Ctrl+C, then use the same `-f` option with
 `docker compose -f compose.Development.yaml down` or
