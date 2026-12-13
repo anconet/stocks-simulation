@@ -1,0 +1,16 @@
+services:
+  historicals:
+    extends:
+      file: stocks-yahoo/historicals/compose.yaml
+      service: server
+    environment:
+      PORT: "3000"
+    ports: !override
+      - "${HISTORICALS_PORT:-3001}:3000"
+
+  stream:
+    extends:
+      file: stream/compose.yaml
+      service: server
+    depends_on:
+      - historicals

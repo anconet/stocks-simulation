@@ -53,7 +53,8 @@ npm ci
 
 The default `docker compose up --build` runs the stream service with its
 development command. The Compose files do not start historicals; the
-surrounding deployment must provide it.
+surrounding deployment must provide it. The [repository root Compose files](../readme.md#run-the-stream-and-historicals-services)
+start both services together.
 
 Compose passes `HISTORICALS_URL` to the stream container, defaulting to
 `http://historicals:3000`. That name works when a higher-level deployment

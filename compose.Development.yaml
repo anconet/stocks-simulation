@@ -1,0 +1,14 @@
+services:
+  historicals:
+    extends:
+      file: compose.yaml
+      service: historicals
+    environment:
+      NODE_ENV: development
+
+  stream:
+    extends:
+      file: compose.yaml
+      service: stream
+    environment:
+      NODE_ENV: development

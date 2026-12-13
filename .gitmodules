@@ -1,3 +1,6 @@
 [submodule "infraNodeJsGeneric"]
 	path = infraNodeJsGeneric
 	url = https://github.com/anconet/infraNodeJsGeneric.git
+[submodule "stocks-yahoo"]
+	path = stocks-yahoo
+	url = https://github.com/anconet/stocks-yahoo.git
