@@ -1,4 +1,11 @@
 services:
+  historicals:
+    extends:
+      file: compose.yaml
+      service: historicals
+    environment:
+      NODE_ENV: development
+
   server:
     extends:
       file: compose.yaml

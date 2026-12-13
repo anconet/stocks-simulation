@@ -1,14 +1,14 @@
 import { once } from "node:events";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { app } from "./app.ts";
+import { createAppServer } from "./server.ts";
 
 describe("server", () => {
   let server: Server;
   let baseUrl: string;
 
   beforeAll(async () => {
-    server = app.listen(0, "127.0.0.1");
+    server = createAppServer().listen(0, "127.0.0.1");
     await once(server, "listening");
     const address = server.address();
     if (!address || typeof address === "string") {

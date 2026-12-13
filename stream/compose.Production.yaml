@@ -1,4 +1,12 @@
 services:
+  historicals:
+    extends:
+      file: compose.yaml
+      service: historicals
+    environment:
+      NODE_ENV: production
+    command: ["node", "src/index.ts"]
+
   server:
     extends:
       file: compose.yaml
