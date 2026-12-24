@@ -115,12 +115,15 @@ function aggregateCandles(candles: Candle[], interval: Interval): Candle[] {
 
 async function fetchCandles(subscription: Subscription): Promise<Candle[]> {
   const baseUrl = (process.env.HISTORICALS_URL ?? "http://localhost:3001").replace(/\/$/, "");
-  const params = new URLSearchParams({
-    symbol: subscription.symbol,
-    start: subscription.start,
-    end: subscription.end,
+  const response = await fetch(`${baseUrl}/candles`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      symbol: subscription.symbol,
+      start: subscription.start,
+      end: subscription.end,
+    }),
   });
-  const response = await fetch(`${baseUrl}/candles?${params.toString()}`);
   if (!response.ok) {
     throw new Error(`Historicals request failed with status ${response.status}`);
   }

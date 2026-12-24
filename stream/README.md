@@ -31,6 +31,8 @@ Nodemon restarts the server when TypeScript files change.
 Playback requires a separate historicals service. For local Node.js runs,
 `HISTORICALS_URL` defaults to `http://localhost:3001`; set it to the service's
 base URL if it is running elsewhere.
+The historicals service must accept `POST /candles` with a JSON body containing
+`symbol`, `start`, and `end`.
 
 The entry point [index.ts](src/index.ts) starts the HTTP server created by
 [server.ts](src/server.ts). HTTP routes are defined in [app.ts](src/app.ts),

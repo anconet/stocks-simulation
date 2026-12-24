@@ -56,6 +56,16 @@ describe("WebSocket server", () => {
       }));
 
       expect(await candleMessage).toEqual({ type: "candle", candle });
+      expect(fetchMock).toHaveBeenCalledWith(
+        `${(process.env.HISTORICALS_URL ?? "http://localhost:3001").replace(/\/$/, "")}/candles`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            symbol: "AAPL", start: "2026-11-30T14:30:00.000Z", end: "2026-11-30T21:00:00.000Z",
+          }),
+        },
+      );
     } finally {
       socket.close();
       await once(socket, "close");
