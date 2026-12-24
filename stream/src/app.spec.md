@@ -9,7 +9,7 @@ This is the specification for the stream server.
     - Date and Time Range
     - Playback speed up
         -  True: then candles play back at a rate of 1 candle per 10 seconds.
-- The app then fetches data via stocks-yahoo/historicals.
+- The app then fetches data via stocks-yahoo.
 - The app then plays back the candles at the correct speed over the websocket.
 
 # Compose files

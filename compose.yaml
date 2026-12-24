@@ -1,8 +1,28 @@
 services:
   historicals:
     extends:
-      file: stocks-yahoo/historicals/compose.yaml
+      file: ../stocks-yahoo/compose.yaml
       service: server
+    build: ../stocks-yahoo
+    volumes:
+      - type: bind
+        source: ../stocks-yahoo/src
+        target: /app/src
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../stocks-yahoo/node_modules
+        target: /app/node_modules
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../stocks-yahoo/package.json
+        target: /app/package.json
+        read_only: true
+        bind:
+          create_host_path: false
     environment:
       PORT: "3000"
     ports: !override

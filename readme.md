@@ -3,12 +3,13 @@ This is a general repo for stock related simluations
 ## Run the stream and historicals services
 
 The root Compose files start both services on a shared network. Docker Compose
-2.24.4 or newer is required.
+2.24.4 or newer is required. Check out `stocks-yahoo` alongside this repository
+as `../stocks-yahoo` before starting.
 
 ```sh
 git submodule update --init --recursive
 npm ci --prefix stream
-npm ci --prefix stocks-yahoo/historicals
+npm ci --prefix ../stocks-yahoo
 docker compose up --build
 ```
 
