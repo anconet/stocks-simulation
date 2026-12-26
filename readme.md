@@ -8,7 +8,7 @@ as `../stocks-yahoo` before starting.
 
 ```sh
 git submodule update --init --recursive
-npm ci --prefix stream
+npm ci
 npm ci --prefix ../stocks-yahoo
 docker compose up --build
 ```
@@ -34,10 +34,8 @@ host read-only. Install development dependencies for Nodemon and ensure any
 native dependencies are compatible with the containers' Linux Alpine
 environment and architecture.
 
-/stream
-- A simulation of streaming stocks from a service.
-- Pulls historical data.
-- Plays the historical data out on a websocket to a front end.
+The stream simulates live stock data by replaying historical data over a
+WebSocket. See [STREAM.md](STREAM.md) for local and Compose setup.
 
 /orders
 - Simulates placing buy sell Limit orders.

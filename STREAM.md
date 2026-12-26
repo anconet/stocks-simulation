@@ -46,24 +46,20 @@ For a production-style local run, use `npm run build` followed by
 ## Run with Docker Compose
 
 The development and production Compose files share the settings in
-`compose.yaml`. Install stream dependencies from the `stream` directory before
+`compose.yaml`. Install dependencies from the repository root before
 using any Compose configuration:
 
 ```sh
 npm ci
 ```
 
-The default `docker compose up --build` runs the stream service with its
-development command. The Compose files do not start historicals; the
-surrounding deployment must provide it. The [repository root Compose files](../readme.md#run-the-stream-and-historicals-services)
-start both services together.
+The [repository root Compose files](readme.md#run-the-stream-and-historicals-services)
+start both the stream and historicals services together.
 
 Compose passes `HISTORICALS_URL` to the stream container, defaulting to
-`http://historicals:3000`. That name works when a higher-level deployment
-places a service named `historicals` on the same Docker network. Otherwise,
-set `HISTORICALS_URL` to a URL reachable from the stream container. A separate
-Compose project does not share the stream project's default network
-automatically; the higher-level deployment must arrange connectivity.
+`http://historicals:3000`, which points to the historicals service on the
+Compose network. Set `HISTORICALS_URL` to a different URL reachable from the
+stream container if needed.
 `localhost` inside the stream container refers to that container, not the host.
 The stream health endpoint does not check historicals availability.
 
@@ -101,5 +97,5 @@ the image.
 
 Stop the server with Ctrl+C, then use the same `-f` option with
 `docker compose -f compose.Development.yaml down` or
-`docker compose -f compose.Production.yaml down` to remove the container and
+`docker compose -f compose.Production.yaml down` to remove the containers and
 network.
