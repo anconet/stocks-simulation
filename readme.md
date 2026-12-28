@@ -1,19 +1,18 @@
 This is a general repo for stock related simluations
 
-## Run the stream and historicals services
+## Run the simulation service
 
-The root Compose files start both services on a shared network. Docker Compose
-2.24.4 or newer is required. Check out `stocks-yahoo` alongside this repository
-as `../stocks-yahoo` before starting.
+Docker Compose 2.24.4 or newer and Alpaca SIP credentials are required.
 
 ```sh
 git submodule update --init --recursive
 npm ci
-npm ci --prefix ../stocks-yahoo
+cp .env.example .env
+# Set ALPACA_API_KEY and ALPACA_API_SECRET in .env.
 docker compose up --build
 ```
 
-The default configuration runs both services with Nodemon. To select a
+The default configuration runs the service with Nodemon. To select a
 configuration explicitly:
 
 ```sh
@@ -24,15 +23,8 @@ docker compose -f compose.Production.yaml up --build
 
 Production runs Node.js directly; restart the containers after source changes.
 
-Stream listens on port 3000 by default; set `PORT` to change it. Historicals
-is exposed on host port 3001 by default; set `HISTORICALS_PORT` to change
-that port. Stream connects to `http://historicals:3000` on the Compose
-network; `HISTORICALS_URL` can override that address if needed.
-
-Both services mount their source, `node_modules`, and `package.json` from the
-host read-only. Install development dependencies for Nodemon and ensure any
-native dependencies are compatible with the containers' Linux Alpine
-environment and architecture.
+The stream listens on port 3000 by default; set `PORT` to change it. The
+service fetches historical SIP trades and quotes directly from Alpaca.
 
 The stream simulates live stock data by replaying historical data over a
 WebSocket. See [STREAM.md](STREAM.md) for local and Compose setup.

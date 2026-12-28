@@ -1,38 +1,10 @@
 services:
-  historicals:
-    extends:
-      file: ../stocks-yahoo/compose.yaml
-      service: server
-    build: ../stocks-yahoo
-    volumes:
-      - type: bind
-        source: ../stocks-yahoo/src
-        target: /app/src
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ../stocks-yahoo/node_modules
-        target: /app/node_modules
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ../stocks-yahoo/package.json
-        target: /app/package.json
-        read_only: true
-        bind:
-          create_host_path: false
-    environment:
-      PORT: "3000"
-    ports: !override
-      - "${HISTORICALS_PORT:-3001}:3000"
-
   stream:
     build: .
     environment:
       PORT: "${PORT:-3000}"
-      HISTORICALS_URL: "${HISTORICALS_URL:-http://historicals:3000}"
+      ALPACA_API_KEY: "${ALPACA_API_KEY:-}"
+      ALPACA_API_SECRET: "${ALPACA_API_SECRET:-}"
     ports:
       - "${PORT:-3000}:${PORT:-3000}"
     volumes:
@@ -54,5 +26,3 @@ services:
         read_only: true
         bind:
           create_host_path: false
-    depends_on:
-      - historicals

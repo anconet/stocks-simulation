@@ -1,177 +1,125 @@
-# Stock playback API
+# Simulation service API
 
-The server listens on port 3000 by default. It provides a WebSocket API for
-replaying historical candles and HTTP endpoints for basic status checks. The
-API has no authentication or WebSocket origin restriction; do not expose it
-publicly without appropriate access controls.
+The service replays historical Alpaca SIP trades and quotes. It replaces the
+former Yahoo-candle playback API. It does not authenticate clients or restrict
+WebSocket origins; do not expose it publicly without access controls.
 
-## WebSocket `/stream`
+## WebSocket
 
-Connect to `ws://localhost:3000/stream` (or `/ws`). Use `wss://` when connecting
-through an HTTPS reverse proxy. The path must match exactly; query strings are
-not accepted. Messages in both directions are JSON.
+Connect to `/ws` or `/stream` and send JSON text commands. The clock and active
+symbol are shared among connections. Stocks-alpaca uses this protocol; the
+frontend accesses simulation through stocks-alpaca rather than directly.
 
-### Subscribe
-
-After the connection opens, send:
+### Set or reset the clock
 
 ```json
-{
-  "type": "subscribe",
-  "symbol": "AAPL",
-  "interval": "1 minute",
-  "start": "2026-11-30T14:30:00.000Z",
-  "end": "2026-11-30T21:00:00.000Z",
-  "playbackSpeedUp": true
-}
+{"type":"setup","start":"2026-01-02T14:30:00.000Z"}
 ```
 
-| Field | Required | Description |
-| --- | --- | --- |
-| `type` | Yes | Must be `subscribe`. |
-| `symbol` | Yes | Stock symbol, 1–20 characters: letters, digits, `.`, `/`, or `-`; the first character must be a letter or digit. The server converts it to uppercase. |
-| `interval` | Yes | `10 second`, `1 minute`, `1 hour`, or `1 day`. |
-| `start` | Yes | Start date-time, inclusive. |
-| `end` | Yes | End date-time, inclusive and not earlier than `start`. |
-| `playbackSpeedUp` | No | When `true`, send one candle every 10 seconds; otherwise use the requested interval. Only the boolean `true` enables speed-up. |
-
-Send dates as UTC ISO 8601 strings, for example with `Date.toISOString()`.
-The server parses date strings using JavaScript's `Date` constructor and
-converts them to UTC before requesting historical data. Availability depends
-on Yahoo Finance; older one-minute data and some ranges may be unavailable.
-
-The server also accepts `ticker`, `stockTicker`, or `stock` in place of
-`symbol`; `startTime` or `startDateTime` in place of `start`; `endTime` or
-`endDateTime` in place of `end`; and `speedUp` or `speedup` in place of
-`playbackSpeedUp`. Prefer the field names in the example. For intervals,
-`10s`, `10 sec`, `10 seconds`, `1m`, `1 min`, `1 minutes`, `1h`, `1 hr`,
-`1 hours`, `1d`, and `1 days` are also accepted, ignoring case and surrounding
-whitespace. Underscores and hyphens are treated as spaces.
-
-The server immediately acknowledges a valid command, before fetching candles:
+`start` is a UTC timestamp with seconds and up to millisecond precision. It
+must not be in the future. Setup stops the active symbol and clears all
+subscriptions. Every connected client receives:
 
 ```json
-{
-  "type": "subscribed",
-  "symbol": "AAPL",
-  "interval": "1 minute",
-  "start": "2026-11-30T14:30:00.000Z",
-  "end": "2026-11-30T21:00:00.000Z",
-  "playbackSpeedUp": true
-}
+{"type":"setup","start":"2026-01-02T14:30:00.000Z"}
 ```
 
-An acknowledgement does not guarantee that the historical-data request will
-succeed or return any candles.
-
-### Candle messages and playback
-
-Once the fetch completes, the first available candle is sent immediately.
-Each message contains a `candle` object:
+The clock advances at real-time speed, including while no symbol is subscribed
+and while data is loading. Clients can request its current value:
 
 ```json
-{
-  "type": "candle",
-  "candle": {
-    "t": "2026-11-30T14:30:00.000Z",
-    "o": 100,
-    "h": 101,
-    "l": 99,
-    "c": 100.5,
-    "v": 1000,
-    "n": null,
-    "vw": null
-  }
-}
+{"type":"status"}
 ```
 
-`t` is the UTC candle timestamp; `o`, `h`, `l`, `c`, and `v` are open,
-high, low, close, and volume. Yahoo does not provide trade count (`n`) or
-volume-weighted average price (`vw`), so these are `null`.
-
-The historical service supplies **one-minute candles**. Currently, `10 second`
-changes the playback interval but does not produce ten-second candles.
-`1 hour` and `1 day` aggregate the available one-minute candles into UTC
-hour and calendar-day buckets; the first and last buckets can be partial.
-Without speed-up, messages are spaced by the selected interval, regardless of
-gaps between historical timestamps. With speed-up, they are spaced by 10
-seconds.
-
-When playback finishes, the server sends:
+The response contains the current clock time and active symbol, or `null` if
+the clock has not been configured or there is no active symbol:
 
 ```json
-{ "type": "completed" }
+{"type":"status","time":"2026-01-02T14:30:01.000Z","symbol":"AAPL"}
 ```
 
-For a nonempty result, completion is sent one playback interval after the last
-candle. For an empty result, it is sent immediately after the fetch completes.
+### Subscribe and unsubscribe
 
-### Unsubscribe and connection lifecycle
+```json
+{"type":"subscribe","symbol":"AAPL","trades":true,"quotes":true}
+```
 
-Send `{ "type": "unsubscribe" }` to stop the currently scheduled playback
-timer. The server responds with `{ "type": "unsubscribed" }`. The alternative
-`{ "command": "unsubscribe" }` is also accepted. Closing the WebSocket clears
-the currently scheduled timer.
+Both `trades` and `quotes` are required booleans; at least one must be true.
+Symbols are normalized to uppercase. A subscribe command adds the requested
+channels to this connection's subscriptions; it does not remove other
+channels. The response echoes the requested channels:
 
-**Current limitation:** unsubscribe and a new subscription do not cancel an
-in-flight historical-data request. Its candles or an error may still arrive
-after an unsubscribe or a newer subscription, and overlapping requests can
-produce interleaved playback. To reliably start a fresh stream, close the
-connection and open a new one.
+```json
+{"type":"subscribed","symbol":"AAPL","trades":true,"quotes":true}
+```
+
+Only one symbol is active globally. Subscribing to a different symbol stops
+the previous symbol and clears its subscriptions for every connection. Every
+client receives `{"type":"symbol_changed","symbol":"MSFT"}`. The new
+subscription starts at the current simulation time, without resetting it.
+
+To unsubscribe selected channels, send:
+
+```json
+{"type":"unsubscribe","trades":true,"quotes":false}
+```
+
+Omitting both channel fields unsubscribes this connection from both channels.
+The response reports its remaining subscriptions:
+
+```json
+{"type":"unsubscribed","trades":false,"quotes":true}
+```
+
+When no connections remain subscribed, playback stops but the clock continues.
+Closing a connection removes its subscriptions. Reset, symbol change, and
+unsubscribe cancel no-longer-needed historical requests.
+
+### Market-data events
+
+The service fetches trades and quotes directly from Alpaca in bounded time
+windows, following all pages. Both channels are fetched while a symbol is
+active; each client receives only its subscribed channels. Records are merged
+in timestamp order, with trades first for identical timestamps. Records due
+while data loads are sent immediately to catch up; subsequent events are
+scheduled against the simulation clock. Each connection is sent events with
+timestamps at or after its subscription time.
+
+While playback is active, the service also sends progress watermarks:
+
+```json
+{"type":"progress","symbol":"AAPL","time":"2026-01-02T14:30:10.000Z"}
+```
+
+No subsequently emitted event for that playback has a timestamp earlier than
+the watermark. Progress advances only through data already fetched and
+processed, so it can lag behind the simulation clock during loading or
+catch-up. Consumers can use it to finalize simulated bars without closing them
+ahead of delayed events.
+
+```json
+{"type":"trade","symbol":"AAPL","timestamp":"2026-01-02T14:30:01.123456789Z","data":{"t":"2026-01-02T14:30:01.123456789Z","p":100.5,"s":100,"x":"Q","z":"C","c":["@"],"i":"9007199254740993"}}
+{"type":"quote","symbol":"AAPL","timestamp":"2026-01-02T14:30:01.234567890Z","data":{"t":"2026-01-02T14:30:01.234567890Z","bp":100.4,"bs":1,"bx":"Q","ap":100.5,"as":1,"ax":"Q","z":"C","c":[]}}
+```
+
+`data` contains the corresponding Alpaca historical record. The trade ID `i`
+is encoded as a decimal string to preserve its exact value. Timestamps retain
+Alpaca's precision. Stocks-alpaca is responsible for normalizing these events
+and aggregating bars.
 
 ### Errors
 
-Errors are sent as JSON messages; the server does not close the connection
-solely for these errors:
+Errors are sent as `{"type":"error","error":"..."}`. Invalid commands do not
+change the simulation. If a historical request or playback fails, playback
+stops, all subscriptions are cleared, and the error is sent to every
+connected client. The clock continues and clients can retry subscribing.
+HTTP 429 and insufficient SIP access are reported as errors; the service does
+not retry them automatically.
 
-```json
-{ "type": "error", "error": "Invalid subscription" }
-```
+## Configuration and HTTP
 
-- `Invalid JSON command`: the message could not be parsed as JSON.
-- `Invalid subscription`: the command type or a required field is invalid.
-- `Historicals request failed with status <status>`: the historical service
-  returned an unsuccessful HTTP response.
-- `Historicals returned an invalid response`: the response did not contain a
-  `bars` array.
-- Other error text can be returned for network or response parsing failures.
+Set `ALPACA_API_KEY` and `ALPACA_API_SECRET` for historical SIP access. Recent
+data may require an Alpaca subscription. `PORT` defaults to 3000.
 
-### Browser example
-
-```js
-const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-const socket = new WebSocket(`${protocol}//${location.host}/stream`);
-
-socket.addEventListener("open", () => {
-  socket.send(JSON.stringify({
-    type: "subscribe",
-    symbol: "AAPL",
-    interval: "1 minute",
-    start: "2026-11-30T14:30:00.000Z",
-    end: "2026-11-30T21:00:00.000Z",
-    playbackSpeedUp: true,
-  }));
-});
-
-socket.addEventListener("message", (event) => {
-  const message = JSON.parse(event.data);
-  if (message.type === "candle") {
-    console.log(message.candle);
-  } else if (message.type === "error") {
-    console.error(message.error);
-  } else if (message.type === "completed") {
-    socket.close();
-  }
-});
-```
-
-This example assumes the page and API share an origin; use the API host instead
-of `location.host` if they are deployed separately. Choose a date range
-available from Yahoo Finance.
-
-## HTTP endpoints
-
-- `GET /` returns `{"message":"Hello from the Node.js server!"}`.
-- `GET /health` returns `{"status":"ok"}`. This does not check the historical
-  service's availability.
-- Unknown HTTP paths return `404`.
+`GET /` returns a welcome message. `GET /health` reports whether the HTTP
+service is running; it does not check Alpaca availability.

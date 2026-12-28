@@ -1,101 +1,34 @@
-# infraNodeJsGeneric
+# Simulation service
 
-This is a generic NodeJs Docker.
-
-Includes
-* Basic server
-* Typescript
-* Vitest
-* Nodemon
-* dotenv
-* express
-
-## Requirements
-
-Node.js 24 or newer and npm are required for local development. Docker and
-Docker Compose are required to build and run the container with Compose.
-
-## Run locally
+Node.js 24 or newer and npm are required for local development. Historical SIP
+data requires Alpaca credentials and appropriate feed access.
 
 ```sh
 npm ci
 cp .env.example .env
+# Set ALPACA_API_KEY and ALPACA_API_SECRET in .env.
 npm run dev
 ```
 
-The server listens on `0.0.0.0:3000` by default. Set `PORT` in `.env` or the
-environment to change the port; environment variables take precedence.
-`GET /` returns a welcome message and `GET /health` returns the server status.
-Nodemon restarts the server when TypeScript files change.
+The service listens on port 3000 by default. `PORT` changes the port;
+environment variables take precedence over `.env`. Use `npm test` for tests
+and `npm run build` followed by `npm start` for a production-style local run.
+See the [API specification](src/api.spec.md) for the WebSocket protocol.
 
-Playback requires a separate historicals service. For local Node.js runs,
-`HISTORICALS_URL` defaults to `http://localhost:3001`; set it to the service's
-base URL if it is running elsewhere.
-The historicals service must accept `POST /candles` with a JSON body containing
-`symbol`, `start`, and `end`.
-
-The entry point [index.ts](src/index.ts) starts the HTTP server created by
-[server.ts](src/server.ts). HTTP routes are defined in [app.ts](src/app.ts),
-and [websocket.ts](src/websocket.ts) handles WebSocket connections and playback.
-See the [API specification](src/api.spec.md) for the frontend API.
-
-For a production-style local run, use `npm run build` followed by
-`npm start`. Tests live alongside the source files and can be run with
-`npm test`.
-
-## Run with Docker Compose
-
-The development and production Compose files share the settings in
-`compose.yaml`. Install dependencies from the repository root before
-using any Compose configuration:
+For Docker Compose, install dependencies on the host and configure credentials
+as above. The default configuration uses Nodemon:
 
 ```sh
-npm ci
-```
-
-The [repository root Compose files](readme.md#run-the-stream-and-historicals-services)
-start both the stream and historicals services together.
-
-Compose passes `HISTORICALS_URL` to the stream container, defaulting to
-`http://historicals:3000`, which points to the historicals service on the
-Compose network. Set `HISTORICALS_URL` to a different URL reachable from the
-stream container if needed.
-`localhost` inside the stream container refers to that container, not the host.
-The stream health endpoint does not check historicals availability.
-
-### Development
-
-```sh
+docker compose up --build
+# Or explicitly:
 docker compose -f compose.Development.yaml up --build
-```
-
-The development container runs the source with Nodemon and restarts when
-TypeScript files change. Development dependencies must be installed on the
-host for Nodemon.
-
-### Production
-
-```sh
 docker compose -f compose.Production.yaml up --build
 ```
 
-The production container sets `NODE_ENV=production` and runs the source with
-Node.js directly, without Nodemon. Restart the container to pick up source
-changes.
+Production runs Node.js directly. The containers mount `src`, `node_modules`,
+and `package.json` from the host read-only; native dependencies must be
+compatible with the Linux Alpine container. Use the same `-f` option with
+`docker compose down` to stop the selected configuration.
 
-Both configurations mount the stream service's `src`, `node_modules`, and
-`package.json` read-only; its image is not standalone. Host dependencies with
-native components must be compatible with the container's Linux Alpine
-environment and architecture.
-
-Visit <http://localhost:3000/> or <http://localhost:3000/health>. To change
-the host and container port, set `PORT` in `.env` or the shell environment
-before starting Compose. The shell environment takes precedence over `.env`.
-Compose passes `PORT` and `HISTORICALS_URL` to the container; other `.env`
-values are not passed automatically. Local `.env` files are not included in
-the image.
-
-Stop the server with Ctrl+C, then use the same `-f` option with
-`docker compose -f compose.Development.yaml down` or
-`docker compose -f compose.Production.yaml down` to remove the containers and
-network.
+The WebSocket does not authenticate clients or restrict origins; do not expose
+it publicly without access controls. `/health` does not check Alpaca access.
